@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hostel Expense Tracker (PKR)</title>
+<style>
+:root{--bg:#f3f6f1;--card:#fff;--ink:#1b2a22;--mute:#667a6e;--line:#dbe4dc;--accent:#1f7a4d;--accent-ink:#fff;--warn:#b3402a;--soft:#e4efe7;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101a14;--card:#18251d;--ink:#e6f0e9;--mute:#93a99a;--line:#2a3b30;--accent:#4cc38a;--accent-ink:#0b1a11;--warn:#f08a70;--soft:#1f3226}}
+:root[data-theme="dark"]{--bg:#101a14;--card:#18251d;--ink:#e6f0e9;--mute:#93a99a;--line:#2a3b30;--accent:#4cc38a;--accent-ink:#0b1a11;--warn:#f08a70;--soft:#1f3226}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,sans-serif}
+main{max-width:760px;margin:0 auto;padding:16px}
+h1{font:700 1.5rem/1.2 Georgia,"Times New Roman",serif;margin:0}
+h2{font:700 1.1rem Georgia,serif;margin:0 0 10px}
+header{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+input,select,button{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-width:0}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+button{cursor:pointer}
+.pri{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+.x{border:0;background:none;color:var(--mute);padding:4px 8px}
+.row{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.row input[type=text]{flex:1}
+.row input[type=number]{width:120px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.lbl{font-size:.85rem;color:var(--mute);display:block;margin-bottom:4px}
+.hero{background:var(--accent);color:var(--accent-ink);border:0}
+.hero .big{font:700 2.4rem/1.1 Georgia,serif}
+.hero small{opacity:.85}
+.stat{background:var(--soft);border-radius:10px;padding:10px 12px}
+.stat b{display:block;font-size:1.15rem}
+.stat span{font-size:.82rem;color:var(--mute)}
+.bar{height:10px;background:var(--line);border-radius:6px;overflow:hidden;margin:10px 0 4px}
+.bar i{display:block;height:100%;background:var(--accent)}
+.bar.over i{background:var(--warn)}
+.item{display:grid;grid-template-columns:auto 1fr auto auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.item small{color:var(--mute);display:block}
+.empty{color:var(--mute);padding:6px 0}
+.neg{color:var(--warn)}
+.add{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.add .full{grid-column:1/-1}
+@media(max-width:480px){.row input[type=number]{width:96px}.hero .big{font-size:2rem}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>Hostel Expense Tracker</h1>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><input type="month" id="month" aria-label="Month"><button class="pri" id="xl">Download Excel</button></div>
+  <small class="lbl" id="xlMsg" style="width:100%;margin:0" aria-live="polite"></small>
+</header>
+
+<section class="hero" aria-live="polite">
+  <small>Expected savings this month</small>
+  <div class="big" id="saveBig">Rs 0</div>
+  <small id="saveNote"></small>
+</section>
+
+<section>
+  <h2>Monthly money</h2>
+  <div class="grid">
+    <div><label class="lbl" for="allow">Pocket money / allowance (Rs)</label><div style="display:flex;gap:6px"><input type="number" id="allow" min="0" inputmode="numeric" style="flex:1;width:100%"><select id="aPer" aria-label="Allowance period"><option value="month">per month</option><option value="7">per week (7 days)</option><option value="10">per 10 days</option><option value="14">per 2 weeks</option><option value="15">per 15 days</option><option value="21">per 3 weeks</option></select></div><small class="lbl" id="aNote" style="margin:4px 0 0"></small></div>
+    <div><label class="lbl" for="goal">Saving goal (Rs)</label><input type="number" id="goal" min="0" inputmode="numeric" style="width:100%"></div>
+  </div>
+  <div class="bar" id="bar"><i id="barFill" style="width:0"></i></div>
+  <small class="lbl" id="barTxt"></small>
+  <div class="grid" style="margin-top:10px">
+    <div class="stat"><b id="sFixed">Rs 0</b><span>Fixed fees</span></div>
+    <div class="stat"><b id="sDaily">Rs 0</b><span>Daily spending</span></div>
+    <div class="stat"><b id="sTotal">Rs 0</b><span>Total spent</span></div>
+    <div class="stat"><b id="sPer">Rs 0</b><span id="sPerLbl">Safe to spend per day</span></div>
+  </div>
+</section>
+
+<section>
+  <h2>Spending limit</h2>
+  <div class="grid">
+    <div><label class="lbl" for="limDays">For how many days</label><select id="limDays" style="width:100%"><option value="1">1 day (daily limit)</option><option value="7">7 days (weekly)</option><option value="10">10 days</option><option value="14">14 days (2 weeks)</option><option value="15">15 days</option><option value="21">21 days (3 weeks)</option><option value="30">30 days</option><option value="0">Custom days</option></select></div>
+    <div><label class="lbl" for="limAmt">Limit for those days (Rs)</label><input type="number" id="limAmt" min="0" inputmode="numeric" style="width:100%"></div>
+  </div>
+  <div id="custWrap" hidden style="margin-top:8px"><label class="lbl" for="limCust">Custom number of days</label><input type="number" id="limCust" min="1" max="366" inputmode="numeric"></div>
+  <div class="bar" id="lbar"><i id="lfill" style="width:0"></i></div>
+  <div class="lbl" id="limTxt" aria-live="polite"></div>
+</section>
+
+<section>
+  <h2>Monthly fixed fees</h2>
+  <div id="fixedList"></div>
+  <div class="row" style="margin-top:6px">
+    <input type="text" id="fName" placeholder="New fee (e.g. Hostel rent)" aria-label="Fee name">
+    <input type="number" id="fAmt" placeholder="Rs" min="0" inputmode="numeric" aria-label="Fee amount">
+    <button class="pri" id="fAdd">Add fee</button>
+  </div>
+</section>
+
+<section>
+  <h2>Daily expenses</h2>
+  <div class="add">
+    <input type="date" id="dDate" aria-label="Date">
+    <select id="dCat" aria-label="Category">
+      <option>Food</option><option>Snacks</option><option>Transport</option><option>Stationery</option><option>Laundry</option><option>Medical</option><option>Other</option>
+    </select>
+    <input type="text" id="dNote" placeholder="Note (optional)" aria-label="Note">
+    <input type="number" id="dAmt" placeholder="Amount (Rs)" min="0" inputmode="numeric" aria-label="Amount">
+    <button class="pri full" id="dAdd">Add expense</button>
+  </div>
+  <div id="dayTotal" class="lbl" style="margin-top:10px"></div>
+  <div id="dailyList"></div>
+</section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+var DEF=[{name:"Online class fee",amt:0},{name:"Mobile package",amt:0},{name:"Mess bill",amt:0}];
+var month,data,uid=function(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)};
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function rs(n){return (n<0?"-":"")+"Rs "+Math.round(Math.abs(n)).toLocaleString("en-PK")}
+function num(v){var n=parseFloat(v);return isNaN(n)||n<0?0:n}
+function today(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+
+function load(m){
+  try{var r=localStorage.getItem("exp:"+m);if(r)return JSON.parse(r)}catch(e){}
+  var prev=null;
+  try{var ks=[];for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.indexOf("exp:")===0&&k<"exp:"+m)ks.push(k)}
+    ks.sort();if(ks.length)prev=JSON.parse(localStorage.getItem(ks[ks.length-1]))}catch(e){}
+  if(prev)return{allowance:prev.allowance||0,aVal:prev.aVal,aPer:prev.aPer,goal:prev.goal||0,fixed:(prev.fixed||[]).map(function(f){return{id:uid(),name:f.name,amt:f.amt}}),daily:[]};
+  return{allowance:0,goal:0,fixed:DEF.map(function(f){return{id:uid(),name:f.name,amt:f.amt}}),daily:[]};
+}
+function save(){try{localStorage.setItem("exp:"+month,JSON.stringify(data))}catch(e){}}
+
+function render(){
+  var fixed=data.fixed.reduce(function(s,f){return s+f.amt},0);
+  var daily=data.daily.reduce(function(s,d){return s+d.amt},0);
+  var total=fixed+daily, saved=data.allowance-total;
+  $("sFixed").textContent=rs(fixed);$("sDaily").textContent=rs(daily);$("sTotal").textContent=rs(total);
+  var big=$("saveBig");big.textContent=rs(saved);
+  var note=$("saveNote");
+  if(!data.allowance)note.textContent="Enter your monthly allowance to see your savings.";
+  else if(data.goal){var diff=saved-data.goal;note.textContent=diff>=0?"You are Rs "+Math.round(diff).toLocaleString("en-PK")+" above your goal.":"You are Rs "+Math.round(-diff).toLocaleString("en-PK")+" short of your goal."}
+  else note.textContent="Allowance minus everything spent so far.";
+  var pct=data.allowance?Math.min(100,total/data.allowance*100):0;
+  $("barFill").style.width=pct+"%";$("bar").className="bar"+(data.allowance&&total>data.allowance?" over":"");
+  $("barTxt").textContent=data.allowance?Math.round(total/data.allowance*100)+"% of allowance spent":"";
+  // per-day budget
+  var p=month.split("-"),y=+p[0],m=+p[1],dim=new Date(y,m,0).getDate(),now=new Date(),left;
+  var cur=now.getFullYear()===y&&now.getMonth()+1===m;
+  left=cur?dim-now.getDate()+1:(new Date(y,m-1,1)>now?dim:0);
+  var avail=data.allowance-fixed-daily-data.goal;
+  $("sPerLbl").textContent=left?"Safe to spend per day ("+left+" days left)":"Safe to spend per day";
+  $("sPer").textContent=data.allowance&&left?rs(Math.max(0,avail/left)):"Rs 0";
+  $("sPer").className=avail<0&&data.allowance?"neg":"";
+
+  var fl=$("fixedList");fl.innerHTML="";
+  data.fixed.forEach(function(f){
+    var r=document.createElement("div");r.className="row";
+    r.innerHTML='<input type="text" value="'+esc(f.name)+'" aria-label="Fee name"><input type="number" min="0" inputmode="numeric" value="'+(f.amt||"")+'" placeholder="Rs" aria-label="Amount"><button class="x" aria-label="Remove fee">✕</button>';
+    var ins=r.querySelectorAll("input");
+    ins[0].onchange=function(){f.name=ins[0].value;save()};
+    ins[1].oninput=function(){f.amt=num(ins[1].value);save();summ()};
+    r.querySelector("button").onclick=function(){data.fixed=data.fixed.filter(function(x){return x!==f});save();render()};
+    fl.appendChild(r);
+  });
+  if(!data.fixed.length)fl.innerHTML='<div class="empty">No fixed fees yet. Add your first one below.</div>';
+
+  var dl=$("dailyList");dl.innerHTML="";
+  var sorted=data.daily.slice().sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:0});
+  sorted.forEach(function(d){
+    var r=document.createElement("div");r.className="item";
+    var dt=new Date(d.date+"T00:00:00");
+    r.innerHTML='<span>'+dt.toLocaleDateString("en-GB",{day:"numeric",month:"short"})+'</span><span>'+esc(d.cat)+(d.note?'<small>'+esc(d.note)+'</small>':'')+'</span><b>'+rs(d.amt)+'</b><button class="x" aria-label="Delete expense">✕</button>';
+    r.querySelector("button").onclick=function(){data.daily=data.daily.filter(function(x){return x!==d});save();render()};
+    dl.appendChild(r);
+  });
+  if(!sorted.length)dl.innerHTML='<div class="empty">No daily expenses for this month yet.</div>';
+  var t=data.daily.filter(function(d){return d.date===today()}).reduce(function(s,d){return s+d.amt},0);
+  $("dayTotal").textContent=cur?"Spent today: "+rs(t):"";
+  limitRender();
+}
+var LIM={days:7,amt:0,custom:false};
+try{var l0=JSON.parse(localStorage.getItem("exp-limit"));if(l0)LIM=l0}catch(e){}
+function saveLim(){try{localStorage.setItem("exp-limit",JSON.stringify(LIM))}catch(e){}}
+function allDaily(){var out=[];try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.indexOf("exp:")===0){var d=k==="exp:"+month?data:JSON.parse(localStorage.getItem(k));(d.daily||[]).forEach(function(x){out.push(x)})}}}catch(e){}return out}
+function iso(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function limitRender(){
+  var sel=$("limDays");
+  sel.value=LIM.custom?"0":String(LIM.days);
+  if(sel.value!==(LIM.custom?"0":String(LIM.days)))sel.value="0";
+  $("custWrap").hidden=sel.value!=="0";
+  if(document.activeElement!==$("limCust"))$("limCust").value=LIM.days;
+  if(document.activeElement!==$("limAmt"))$("limAmt").value=LIM.amt||"";
+  var n=Math.max(1,LIM.days),end=new Date();end.setHours(0,0,0,0);
+  var start=new Date(end);start.setDate(start.getDate()-n+1);
+  var a=iso(start),b=iso(end);
+  var spent=allDaily().filter(function(x){return x.date>=a&&x.date<=b}).reduce(function(s,x){return s+x.amt},0);
+  var f=function(d){return d.toLocaleDateString("en-GB",{day:"numeric",month:"short"})};
+  var lab=(n===1?"Today":"Last "+n+" days ("+f(start)+" – "+f(end)+")");
+  var bar=$("lbar"),t=$("limTxt");
+  if(!LIM.amt){$("lfill").style.width="0";bar.className="bar";t.className="lbl";t.textContent=lab+": "+rs(spent)+" spent. Enter a limit to track it.";return}
+  $("lfill").style.width=Math.min(100,spent/LIM.amt*100)+"%";
+  var over=spent>LIM.amt;
+  bar.className="bar"+(over?" over":"");
+  t.className="lbl"+(over?" neg":"");
+  t.textContent=lab+": "+rs(spent)+" of "+rs(LIM.amt)+". "+(over?"Over the limit by "+rs(spent-LIM.amt)+".":rs(LIM.amt-spent)+" left.");
+}
+$("limDays").onchange=function(){if(this.value==="0"){LIM.custom=true;if([1,7,10,14,15,21,30].indexOf(LIM.days)>-1)LIM.days=14}else{LIM.custom=false;LIM.days=+this.value}saveLim();limitRender()};
+$("limCust").oninput=function(){LIM.days=Math.max(1,Math.min(366,Math.round(num(this.value))||1));saveLim();limitRender()};
+$("limAmt").oninput=function(){LIM.amt=num(this.value);saveLim();limitRender()};
+function calcAllow(){var dim=new Date(+month.slice(0,4),+month.slice(5,7),0).getDate();var d=data.aPer==="month"?0:(+data.aPer||7);data.allowance=d?Math.round((data.aVal||0)*dim/d):(data.aVal||0);$("aNote").textContent=d&&data.aVal?"This month ("+dim+" days) = "+rs(data.allowance):""}
+function summ(){ // light refresh while typing so inputs keep focus
+  var fixed=data.fixed.reduce(function(s,f){return s+f.amt},0);
+  var daily=data.daily.reduce(function(s,d){return s+d.amt},0);
+  $("sFixed").textContent=rs(fixed);$("sTotal").textContent=rs(fixed+daily);$("saveBig").textContent=rs(data.allowance-fixed-daily);
+}
+
+function setMonth(m){
+  month=m;data=load(m);var per=data.aPer==="week"?"7":(data.aPer||"month"),val=data.aVal!==undefined?data.aVal:data.allowance;data.aPer=per;data.aVal=val;$("aPer").value=per;$("allow").value=val||"";calcAllow();$("goal").value=data.goal||"";
+  var p=m.split("-"),cur=today().slice(0,7)===m;
+  $("dDate").value=cur?today():m+"-01";$("dDate").min=m+"-01";$("dDate").max=m+"-"+String(new Date(+p[0],+p[1],0).getDate()).padStart(2,"0");
+  save();render();
+}
+$("month").onchange=function(){if(this.value)setMonth(this.value)};
+$("allow").oninput=function(){data.aVal=num(this.value);calcAllow();save();render()};
+$("aPer").onchange=function(){data.aPer=this.value;calcAllow();save();render()};
+$("goal").oninput=function(){data.goal=num(this.value);save();render()};
+$("fAdd").onclick=function(){var n=$("fName").value.trim();if(!n){$("fName").focus();return}
+  data.fixed.push({id:uid(),name:n,amt:num($("fAmt").value)});$("fName").value="";$("fAmt").value="";save();render()};
+$("dAdd").onclick=function(){var a=num($("dAmt").value);if(!a){$("dAmt").focus();return}
+  data.daily.push({id:uid(),date:$("dDate").value||today(),cat:$("dCat").value,note:$("dNote").value.trim(),amt:a});
+  $("dAmt").value="";$("dNote").value="";save();render();$("dAmt").focus()};
+$("dAmt").onkeydown=function(e){if(e.key==="Enter")$("dAdd").click()};
+var dlCap=null;
+if(window.claude&&claude.use){claude.use("downloads").then(function(d){dlCap=d;if(!d)$("xl").hidden=true}).catch(function(){$("xl").hidden=true})}else{$("xl").hidden=true}
+function pad(n){return String(n).padStart(2,"0")}
+function buildBook(){
+  var p=month.split("-"),y=+p[0],mo=+p[1],dim=new Date(y,mo,0).getDate();
+  var cats=["Food","Snacks","Transport","Stationery","Laundry","Medical","Other"];
+  data.daily.forEach(function(x){if(cats.indexOf(x.cat)<0)cats.push(x.cat)});
+  var mName=new Date(y,mo-1,1).toLocaleDateString("en-GB",{month:"long",year:"numeric"});
+  var rows=[["Date","Day"].concat(cats,["Total (Rs)"])],colTot=cats.map(function(){return 0}),grand=0;
+  for(var d=1;d<=dim;d++){
+    var key=month+"-"+pad(d),dt=new Date(y,mo-1,d);
+    var items=data.daily.filter(function(x){return x.date===key});
+    var tot=0,row=[dt.toLocaleDateString("en-GB",{day:"2-digit",month:"short",year:"numeric"}),dt.toLocaleDateString("en-GB",{weekday:"short"})];
+    cats.forEach(function(c,i){var s=items.filter(function(x){return x.cat===c}).reduce(function(a,x){return a+x.amt},0);colTot[i]+=s;tot+=s;row.push(s||"")});
+    grand+=tot;row.push(tot);rows.push(row);
+  }
+  rows.push(["Total",""].concat(colTot,[grand]));
+  var ws1=XLSX.utils.aoa_to_sheet(rows);ws1["!cols"]=[{wch:14},{wch:6}].concat(cats.map(function(){return{wch:11}}),[{wch:12}]);
+  var list=[["Date","Category","Note","Amount (Rs)"]];
+  data.daily.slice().sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:0}).forEach(function(x){list.push([x.date,x.cat,x.note||"",x.amt])});
+  var ws2=XLSX.utils.aoa_to_sheet(list);ws2["!cols"]=[{wch:12},{wch:14},{wch:30},{wch:12}];
+  var fixed=data.fixed.reduce(function(s,f){return s+f.amt},0),spent=fixed+grand;
+  var sum=[["Summary",mName],["Allowance (Rs)",data.allowance],[],["Monthly fixed fees","Amount (Rs)"]];
+  data.fixed.forEach(function(f){sum.push([f.name,f.amt])});
+  sum.push(["Total fixed fees",fixed],[],["Daily spending",grand],["Total spent",spent],["Saving goal (Rs)",data.goal],["Savings (Rs)",data.allowance-spent]);
+  var ws3=XLSX.utils.aoa_to_sheet(sum);ws3["!cols"]=[{wch:26},{wch:16}];
+  var mShort=new Date(y,mo-1,1).toLocaleDateString("en-GB",{month:"short"});
+  var wk=[["Week","Days"].concat(cats,["Total (Rs)","Average per day (Rs)"])],wt=cats.map(function(){return 0}),wg=0;
+  for(var s=1,w=1;s<=dim;s+=7,w++){
+    var e=Math.min(s+6,dim),wtot=0,wrow=["Week "+w,s+"-"+e+" "+mShort];
+    cats.forEach(function(c,i){var sm=data.daily.filter(function(x){var dn=+x.date.slice(8,10);return x.date.slice(0,7)===month&&dn>=s&&dn<=e&&x.cat===c}).reduce(function(a,x){return a+x.amt},0);wt[i]+=sm;wtot+=sm;wrow.push(sm||"")});
+    wg+=wtot;wrow.push(wtot,Math.round(wtot/(e-s+1)));wk.push(wrow);
+  }
+  wk.push(["Total",""].concat(wt,[wg,Math.round(wg/dim)]));
+  var wsW=XLSX.utils.aoa_to_sheet(wk);wsW["!cols"]=[{wch:10},{wch:14}].concat(cats.map(function(){return{wch:11}}),[{wch:12},{wch:20}]);
+  var wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,ws1,"All days");XLSX.utils.book_append_sheet(wb,wsW,"Weekly");XLSX.utils.book_append_sheet(wb,ws2,"Expense list");XLSX.utils.book_append_sheet(wb,ws3,"Summary");
+  return wb;
+}
+$("xl").onclick=async function(){
+  var msg=$("xlMsg");msg.textContent="";
+  if(!window.XLSX){msg.textContent="Excel library did not load. Check your internet and reload.";return}
+  if(!dlCap){msg.textContent="Download is not available here. Open the tracker link in a browser.";return}
+  try{
+    var buf=XLSX.write(buildBook(),{type:"array",bookType:"xlsx"});
+    await dlCap.save({filename:"expenses-"+month+".xlsx",data:buf});
+    msg.textContent="Excel file saved.";
+  }catch(e){msg.textContent=e&&e.code==="declined"?"Download cancelled.":"Could not save the file. Try again."}
+};
+var m0=today().slice(0,7);$("month").value=m0;setMonth(m0);
+})();
+</script>
+</body>
+</html>
